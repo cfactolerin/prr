@@ -847,6 +847,10 @@ async function setup(ctx) {
     if (!investigationReady(state)) return
     event.system ??= []
     event.system.push({ type: "text", text: "PRR finding decisions are shared between chat and diff through prr_findings. Read them when resuming review and before confirmation or posting; retain rejected findings and exact approved edits. Before each original finding's rich block/menu, call prr_findings focus with its ID and the current snapshot so reopening the diff follows the active chat finding. Read its github_conversations matches and related saved discussion, then show the GitHub conversation section with authors, timestamps, and replies before the finding menu. A possible_location match requires topic verification. Save explicit original-finding decisions through prr_findings using the current revision; report any round-history warning. Never overwrite a newer choice or treat navigation or acceptance as permission to post." })
+    if (state.steps[6].status === "completed") event.system.push({
+      type: "text",
+      text: "When this review explicitly enters Phase 9, or the user asks to resume Phase 9 after an interruption, load the prr-post-review skill. Reuse the bound round and continue from the first incomplete confirmation or posting step. Do not restart the review or ask the user to paste the skill. This reminder is not authorization to post.",
+    })
   })
 
   const recordedModels = new Set()

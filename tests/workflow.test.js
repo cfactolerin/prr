@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url"
 import { reviewSteps } from "../review-state.js"
 
 const skill = readFileSync(new URL("../.opencode/skills/prr-start/SKILL.md", import.meta.url), "utf8")
+const posting = readFileSync(new URL("../.opencode/skills/prr-post-review/SKILL.md", import.meta.url), "utf8")
 
 test("finding chat shows saved GitHub conversations and prior rejections without changing decisions", () => {
   for (const text of ["**GitHub conversation**", "`github_conversations`", "`possible_location`", "author, timestamp, source link", "including replies", "**Previous round: Rejected**", "Do not carry the old decision into this round"]) {
@@ -67,7 +68,6 @@ test("briefing requires explicit continuation even with no findings or after re-
 
 test("APPROVE briefing can skip investigation without accepting findings or posting", () => {
   const briefing = skill.split("## Phase 6:")[1].split("## Phase 7:")[0]
-  const posting = skill.split("## Phase 9:")[1]
   assert.match(briefing, /\*\*Continue to review action\*\* - only when the parsed verdict is `APPROVE`/)
   assert.match(briefing, /including when there are non-blocking or\npre-existing findings/)
   assert.match(briefing, /Omit it for `COMMENT` and `REQUEST_CHANGES`/)
@@ -83,6 +83,20 @@ test("APPROVE briefing can skip investigation without accepting findings or post
   assert.match(posting, /Only after explicit action, exact body, and proposed-comment confirmation, reread shared state/)
   assert.match(posting, /never overwrite a concurrent decision/)
   assert.match(posting, /ask` permission creates a separate approval prompt/)
+})
+
+test("posting instructions fit in a single skill response and can resume the same review", () => {
+  // Leave room for OpenCode's skill wrapper below its 50 KiB output cutoff.
+  for (const [id, content] of [["prr-start", skill], ["prr-post-review", posting]]) {
+    assert.ok(Buffer.byteLength(content) < 48 * 1024, `${id} exceeds the skill output budget`)
+  }
+  assert.match(skill, /## Phase 9:.*\n\nUse the skill tool to load `prr-post-review`/)
+  assert.match(posting, /reuse the bound round and saved report/)
+  assert.match(posting, /retain it and ask only for any missing confirmation/)
+  assert.match(posting, /\*\*Comment only\*\*\ndoes not confirm the exact body/)
+  assert.match(posting, /### 9c\. Resolve Current PR Metadata/)
+  assert.match(posting, /### 9d\. Build Payload Safely/)
+  assert.match(posting, /### 9e\. Report Result/)
 })
 
 test("briefing is concise, uses saved assessments, and leaves investigation optional", () => {

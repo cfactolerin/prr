@@ -3,6 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+use regex::Regex;
 use serde_json::Value;
 
 use crate::git;
@@ -16,20 +17,26 @@ pub fn run(workspace: &Path, pr: &str, payload: &str) -> Result<(), Box<dyn std:
     let payload_path = std::fs::canonicalize(payload)?;
     check_round_target(&round, &target)?;
 
-    let payload: Value = serde_json::from_str(&std::fs::read_to_string(&payload_path)?)?;
+    let payload: Value = serde_json::from_str(&std::fs::read_to_string(&payload_path)?)
+        .map_err(|error| format!("review payload is not valid JSON: {error}"))?;
     validate_payload(&payload)?;
 
     let reviewed_head = git::git(&round.join("repo"), &["rev-parse", "HEAD"])?.trim().to_string();
     if !is_commit(&reviewed_head) || payload["commit_id"].as_str() != Some(reviewed_head.as_str()) {
         return Err("review payload commit does not match the PRR clone".into());
     }
-    let current_head = gh(&[
+    let current = gh(&[
         "pr", "view", &target.number.to_string(), "--repo", &target.gh_repo(),
-        "--json", "headRefOid", "--jq", ".headRefOid",
+        "--json", "headRefOid,state,isDraft,baseRefName",
     ])?;
-    if current_head.trim() != reviewed_head {
-        return Err("pull request head changed after this review; start a new PRR round before posting".into());
-    }
+    let clean = Regex::new(r"\x1b\[[0-9;]*m")?.replace_all(&current, "");
+    let current: Value = serde_json::from_str(&clean)
+        .map_err(|error| format!("gh pr view returned invalid JSON: {error}"))?;
+    let metadata: Value = serde_json::from_str(
+        &std::fs::read_to_string(round.join("results/pr-metadata.json"))?,
+    )
+    .map_err(|error| format!("saved PR metadata is not valid JSON: {error}"))?;
+    validate_live_pr(&current, &reviewed_head, metadata["baseRefName"].as_str())?;
 
     let endpoint = format!("repos/{}/pulls/{}/reviews", target.gh_repo(), target.number);
     let response = gh(&["api", &endpoint, "--method", "POST", "--input", &payload_path.to_string_lossy()])?;
@@ -38,8 +45,29 @@ pub fn run(workspace: &Path, pr: &str, payload: &str) -> Result<(), Box<dyn std:
     Ok(())
 }
 
+fn validate_live_pr(
+    current: &Value,
+    reviewed_head: &str,
+    base: Option<&str>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if current["headRefOid"].as_str() != Some(reviewed_head) {
+        return Err("pull request head changed after this review; start a new PRR round before posting".into());
+    }
+    if current["state"].as_str() != Some("OPEN") || current["isDraft"].as_bool() != Some(false) {
+        return Err("pull request must still be open and ready for review before posting".into());
+    }
+    if base.is_some_and(|name| current["baseRefName"].as_str() != Some(name)) {
+        return Err("pull request base branch changed after this review; start a new PRR round before posting".into());
+    }
+    Ok(())
+}
+
 fn gh(args: &[&str]) -> Result<String, Box<dyn std::error::Error>> {
-    let output = Command::new("gh").args(args).env("NO_COLOR", "1").output()?;
+    let output = Command::new("gh")
+        .args(args)
+        .env("NO_COLOR", "1")
+        .env("CLICOLOR_FORCE", "0")
+        .output()?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!("gh {}: {}", args[0], stderr.trim()).into());
