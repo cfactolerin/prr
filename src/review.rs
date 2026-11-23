@@ -3,6 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+use regex::Regex;
 use serde_json::Value;
 
 use crate::git;
@@ -16,7 +17,8 @@ pub fn run(workspace: &Path, pr: &str, payload: &str) -> Result<(), Box<dyn std:
     let payload_path = std::fs::canonicalize(payload)?;
     check_round_target(&round, &target)?;
 
-    let payload: Value = serde_json::from_str(&std::fs::read_to_string(&payload_path)?)?;
+    let payload: Value = serde_json::from_str(&std::fs::read_to_string(&payload_path)?)
+        .map_err(|error| format!("review payload is not valid JSON: {error}"))?;
     validate_payload(&payload)?;
 
     let reviewed_head = git::git(&round.join("repo"), &["rev-parse", "HEAD"])?.trim().to_string();
@@ -27,10 +29,13 @@ pub fn run(workspace: &Path, pr: &str, payload: &str) -> Result<(), Box<dyn std:
         "pr", "view", &target.number.to_string(), "--repo", &target.gh_repo(),
         "--json", "headRefOid,state,isDraft,baseRefName",
     ])?;
-    let current: Value = serde_json::from_str(&current)?;
+    let clean = Regex::new(r"\x1b\[[0-9;]*m")?.replace_all(&current, "");
+    let current: Value = serde_json::from_str(&clean)
+        .map_err(|error| format!("gh pr view returned invalid JSON: {error}"))?;
     let metadata: Value = serde_json::from_str(
         &std::fs::read_to_string(round.join("results/pr-metadata.json"))?,
-    )?;
+    )
+    .map_err(|error| format!("saved PR metadata is not valid JSON: {error}"))?;
     validate_live_pr(&current, &reviewed_head, metadata["baseRefName"].as_str())?;
 
     let endpoint = format!("repos/{}/pulls/{}/reviews", target.gh_repo(), target.number);
@@ -54,7 +59,11 @@ fn validate_live_pr(current: &Value, reviewed_head: &str, base: Option<&str>) ->
 }
 
 fn gh(args: &[&str]) -> Result<String, Box<dyn std::error::Error>> {
-    let output = Command::new("gh").args(args).env("NO_COLOR", "1").output()?;
+    let output = Command::new("gh")
+        .args(args)
+        .env("NO_COLOR", "1")
+        .env("CLICOLOR_FORCE", "0")
+        .output()?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!("gh {}: {}", args[0], stderr.trim()).into());

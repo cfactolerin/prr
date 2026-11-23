@@ -891,12 +891,16 @@ async function setup(ctx) {
     if (["in_progress", "blocked"].includes(state?.steps[5].status)) {
       event.system ??= []
       event.system.push({ type: "text", text: background?.approval(event.sessionID)
-        ? "The user explicitly selected inbox approval for this saved round. Follow prr-start INBOX_APPROVAL: revalidate the report/head, show verdict and findings count, bypass the briefing menu, and preview only LGTM! with no inline or report-only comments. Keep all finding decisions. Require the usual explicit action/body confirmation and shell permission before posting. Honor later user cancellation; this handoff does not itself confirm posting."
+        ? "The user explicitly selected inbox approval for this saved round. Follow prr-start INBOX_APPROVAL: revalidate the report/head, show verdict and findings count, bypass the briefing menu, and load prr-post-review to preview only LGTM! with no inline or report-only comments. Keep all finding decisions. Require the usual explicit action/body confirmation and shell permission before posting. Honor later user cancellation; this handoff does not itself confirm posting."
         : "At the PRR Review briefing, offer Continue to review action first only when the parsed saved verdict is APPROVE, even with non-blocking or pre-existing findings. Use the current prr-start skill's Phase 6 DIRECT_APPROVAL path to skip investigation and go directly to the action/body/comment preview. The shortcut neither accepts findings nor authorizes posting; pending comments need explicit confirmation. COMMENT and REQUEST_CHANGES retain investigation choices. Keep the briefing paused until an explicit choice." })
     }
     if (!investigationReady(state)) return
     event.system ??= []
     event.system.push({ type: "text", text: "PRR finding decisions are shared between chat and diff through prr_findings. Read them when resuming review and before confirmation or posting; retain rejected findings and exact approved edits. Before each original finding's rich block/menu, call prr_findings focus with its ID and the current snapshot so reopening the diff follows the active chat finding. Read its github_conversations matches and related saved discussion, then show the GitHub conversation section with authors, timestamps, and replies before the finding menu. A possible_location match requires topic verification. Save explicit original-finding decisions through prr_findings using the current revision; report any round-history warning. Never overwrite a newer choice or treat navigation or acceptance as permission to post." })
+    if (state.steps[6].status === "completed") event.system.push({
+      type: "text",
+      text: "When this review explicitly enters Phase 9, or the user asks to resume Phase 9 after an interruption, load the prr-post-review skill. Reuse the bound round and continue from the first incomplete confirmation or posting step. Do not restart the review or ask the user to paste the skill. This reminder is not authorization to post.",
+    })
   })
 
   const recordedModels = new Set()

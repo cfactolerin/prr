@@ -608,8 +608,12 @@ test("V2 setup registers PRR tools, agents, skills, commands, and binary environ
   assert.ok(codexReviewer.permissions.some((rule) => rule.action === "external_directory"
     && !rule.resource.startsWith("~") && rule.resource.endsWith("/.prr/workspace/*/r*/repo/**")))
 
-  assert.deepEqual(registered.skills.map((skill) => skill.id).sort(), ["prr-cleanup", "prr-review-list", "prr-setup", "prr-start", "prr-stats"])
+  assert.deepEqual(registered.skills.map((skill) => skill.id).sort(), ["prr-cleanup", "prr-post-review", "prr-review-list", "prr-setup", "prr-start", "prr-stats"])
   assert.match(registered.skills.find((skill) => skill.id === "prr-start").path, /skills\/prr-start\/SKILL\.md$/)
+  const posting = registered.skills.find((skill) => skill.id === "prr-post-review")
+  assert.match(posting.path, /skills\/prr-post-review\/SKILL\.md$/)
+  assert.match(posting.content, /### 9e\. Report Result/)
+  assert.ok(orchestrator.permissions.some((rule) => rule.action === "skill" && rule.resource === "prr-*" && rule.effect === "allow"))
   assert.deepEqual(registered.commands.map((command) => command.name).sort(), ["prr-cleanup", "prr-review-list", "prr-setup", "prr-start", "prr-stats"])
 
   const event = { env: {} }
@@ -709,6 +713,7 @@ test("V2 unattended sessions cannot manage the inbox, continue the briefing, or 
   const approval = { ...context, system: [], tools: { question: {} } }
   await registered.sessionHooks.context(approval)
   assert.ok(approval.system.some((part) => part.text.includes("Follow prr-start INBOX_APPROVAL")))
+  assert.ok(approval.system.some((part) => part.text.includes("load prr-post-review")))
   assert.ok(!approval.system.some((part) => part.text.includes("Keep the briefing paused until an explicit choice")))
   await tool("prr_progress").execute({ step: 6, status: "completed" }, context)
   assert.equal(store.read().entries[0].approvalRequested, undefined)
@@ -726,6 +731,7 @@ test("V2 briefing reminders offer the APPROVE shortcut to resumed sessions only"
   assert.match(briefing.system[0].text, /only when the parsed saved verdict is APPROVE/)
   assert.match(briefing.system[0].text, /neither accepts findings nor authorizes posting/)
   assert.match(briefing.system[0].text, /COMMENT and REQUEST_CHANGES retain investigation choices/)
+  assert.ok(briefing.system.every((part) => !part.text.includes("prr-post-review")))
   const reviewer = { ...request(), agent: "prr-opencode-reviewer" }
   await registered.sessionHooks.context(reviewer)
   assert.deepEqual(reviewer.system, [])
@@ -734,6 +740,9 @@ test("V2 briefing reminders offer the APPROVE shortcut to resumed sessions only"
   const posting = request()
   await registered.sessionHooks.context(posting)
   assert.ok(posting.system.every((item) => !item.text.includes("At the PRR Review briefing")))
+  const hint = posting.system.find((part) => part.text.includes("prr-post-review"))
+  assert.match(hint?.text, /Reuse the bound round/)
+  assert.match(hint?.text, /not authorization to post/)
   assert.equal(registered.rpc.events.filter((event) => event.name === "openDiff").length, 0)
 })
 
