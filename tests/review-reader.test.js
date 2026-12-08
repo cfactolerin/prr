@@ -12,6 +12,7 @@ import { reviewRpc } from "../review-rpc.js"
 import { createReviewState, reviewSteps } from "../review-state.js"
 
 const binary = fileURLToPath(new URL("../bin/prr-darwin-universal", import.meta.url))
+const exampleScenario = "Suppose an item costs `$0`. It should be free. Checkout charges `$1` instead."
 const report = `## Final Report
 
 ### Verdict
@@ -33,6 +34,7 @@ HIGH
 - **Origin:** introduced
 - **Location:** a.rb:2
 - **Why this matters:** The new value is wrong.
+- **Example Scenario:** ${exampleScenario}
 - **Suggested fix:** Correct the value.
 - **Suggested comment:** Please correct this value.
 
@@ -43,6 +45,7 @@ HIGH
 - **Origin:** pre-existing
 - **Location:** reference.rb:20
 - **Why this matters:** A relevant unchanged caller.
+- **Example Scenario:**
 - **Suggested fix:** Follow up separately.
 - **Suggested comment:** Consider a follow-up.
 
@@ -82,9 +85,12 @@ test("viewer uses only the explicitly continued session's saved report and file 
   const { reader } = fixture(t)
   await assert.rejects(reader.investigation({ sessionID: "other" }), /Continue from the review briefing/)
   const result = await reader.investigation({ sessionID: "review" })
-  Schema.decodeUnknownSync(investigationSchema)(result)
+  const decoded = Schema.decodeUnknownSync(investigationSchema)(result)
   assert.equal(result.files.length, 1)
   assert.equal(result.findings.length, 3)
+  assert.equal(decoded.findings[0].example_scenario, exampleScenario)
+  assert.equal(Object.hasOwn(result.findings[1], "example_scenario"), false)
+  assert.equal(Object.hasOwn(result.findings[2], "example_scenario"), false)
   assert.equal(result.findings[0].fileID, "0")
   assert.equal(Object.hasOwn(result.findings[1], "fileID"), false)
   assert.equal(Object.hasOwn(result.findings[2], "fileID"), false)

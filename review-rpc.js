@@ -10,7 +10,7 @@ const session = {
 const finding = {
   type: "object",
   properties: Object.fromEntries([
-    ...["id", "title", "trigger", "severity", "anchor", "origin", "location", "path", "fileID", "why_it_matters", "suggested_fix", "suggested_comment"].map((key) => [key, { type: "string" }]),
+    ...["id", "title", "trigger", "severity", "anchor", "origin", "location", "path", "fileID", "why_it_matters", "example_scenario", "suggested_fix", "suggested_comment"].map((key) => [key, { type: "string" }]),
     ...["line", "start_line"].map((key) => [key, { type: "integer", minimum: 1 }]),
   ]),
   required: ["id", "title", "trigger", "severity", "anchor", "origin", "why_it_matters", "suggested_fix", "suggested_comment"],

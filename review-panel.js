@@ -189,7 +189,7 @@ export function reviewPanel(context, panel, rpc) {
     if (submitting()) return
     const selected = finding()
     if (!selected) return
-    await sendToChat(`Open the existing one-at-a-time findings review at finding ${JSON.stringify(selected.id)} in the current saved PRR review. Use Phase 8a to parse and verify the saved report without resetting any prior decisions or edits. Show the full Phase 8b/8c finding presentation: focused code with the target marked when anchored, location, origin, Why this matters, Suggested fix, and Suggested comment. Mark reference code as unchanged; for anchor=none show no anchor line without inventing code. Preserve the saved finding text; do not replace this view with a brief summary or an open-ended question. Restore the per-finding question-tool menu: Accept, Reject, Edit, Add finding, Finish findings. Questions and challenges investigate this same finding without deciding or advancing it. The briefing has already been continued; enter or resume the findings review directly, completing step 7 only if this is its first transition from investigation. Do not repeat the briefing, show the investigation-mode chooser, reopen the diff automatically, or reset the review. This opens the finding for discussion, not acceptance, rejection, or permission to post.`, selected.id)
+    await sendToChat(`Open the existing one-at-a-time findings review at finding ${JSON.stringify(selected.id)} in the current saved PRR review. Use Phase 8a to parse and verify the saved report without resetting any prior decisions or edits. Show the full Phase 8b/8c finding presentation: focused code with the target marked when anchored, location, origin, Why this matters, Example Scenario (if present), Suggested fix, and Suggested comment. Mark reference code as unchanged; for anchor=none show no anchor line without inventing code. Preserve the saved finding text; do not replace this view with a brief summary or an open-ended question. Restore the per-finding question-tool menu: Accept, Reject, Edit, Add finding, Finish findings. Questions and challenges investigate this same finding without deciding or advancing it. The briefing has already been continued; enter or resume the findings review directly, completing step 7 only if this is its first transition from investigation. Do not repeat the briefing, show the investigation-mode chooser, reopen the diff automatically, or reset the review. This opens the finding for discussion, not acceptance, rejection, or permission to post.`, selected.id)
   }
   const decide = async (status) => {
     const selected = finding()
@@ -330,6 +330,9 @@ export function reviewPanel(context, panel, rpc) {
                 ...(finding().origin === "pre-existing" ? [text("Pre-existing — not caused by this PR; non-blocking.", { marginTop: 1 })] : []),
                 text(finding().anchor === "none" ? "No code location" : `${finding().path}:${finding().start_line ?? finding().line}${finding().start_line ? `–${finding().line}` : ""}`),
                 heading("Why this matters", headingColor, { marginTop: 1 }), markdown(finding().why_it_matters),
+                ...(finding().example_scenario ? [
+                  heading("Example Scenario", headingColor, { marginTop: 1 }), markdown(finding().example_scenario),
+                ] : []),
                 heading("Suggested fix", fixColor, { marginTop: 1 }), markdown(finding().suggested_fix),
                 heading("Suggested comment", context.theme.text.action.primary.base, { marginTop: 1 }), markdown(finding().suggested_comment),
                 element("box", { flexDirection: "column", flexShrink: 0, get children() {

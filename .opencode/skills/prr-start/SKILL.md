@@ -534,7 +534,7 @@ Run:
 "$PRR_BIN" parse-report "<RESULTS_PATH>/final-report.md" --diff "<RESULTS_PATH>/diff.txt"
 ```
 
-Capture stdout as parsed JSON and surface all stderr warnings before review. The JSON includes `verdict`, `confidence`, `findings`, `line_comments`, `review_action`, and `review_body`, plus optional briefing assessments and `change_stats` when a diff is available. Each finding includes its id, title, trigger, severity, anchor, origin (`introduced` or `pre-existing`), optional location/path/line/start_line, why-it-matters text, suggested fix, and suggested comment.
+Capture stdout as parsed JSON and surface all stderr warnings before review. The JSON includes `verdict`, `confidence`, `findings`, `line_comments`, `review_action`, and `review_body`, plus optional briefing assessments and `change_stats` when a diff is available. Each finding includes its id, title, trigger, severity, anchor, origin (`introduced` or `pre-existing`), optional location/path/line/start_line, why-it-matters text, optional `example_scenario`, suggested fix, and suggested comment.
 
 Maintain an in-memory state for every finding:
 
@@ -604,6 +604,10 @@ Walk only `anchor == "diff"` findings strictly one at a time. For each, first pr
 
 <why_it_matters verbatim>
 
+**Example Scenario**
+
+<example_scenario verbatim>
+
 **Suggested fix**
 
 <suggested_fix verbatim>
@@ -615,7 +619,7 @@ Walk only `anchor == "diff"` findings strictly one at a time. For each, first pr
 
 Replace `<PRE_EXISTING_NOTE>` with `> **Pre-existing.** This predates the PR. Asking for a fix widens its scope; consider a follow-up ticket instead.` when the finding's origin is `pre-existing`, and drop the line otherwise.
 
-Use the parsed URL when present; otherwise show plain `path#Lline`. Read context from `<REPO_PATH>/<path>`. Do not rewrap, flatten, or relabel the why-it-matters and suggested-fix values.
+Use the parsed URL when present; otherwise show plain `path#Lline`. Read context from `<REPO_PATH>/<path>`. Preserve each field's Markdown. Omit the entire **Example Scenario** block when `example_scenario` is absent or empty.
 
 Before the finding menu, add **GitHub conversation** when saved comments discuss this claim.
 The `prr_findings` focus response includes `github_conversations`: read matched `filePath` values
@@ -668,7 +672,7 @@ The pre-existing note is information for the user, not a reason to steer the dec
 
 After diff findings, walk `anchor == "reference"` and `anchor == "none"` with the same one-at-a-time rule. Label each `Report-Only Finding N/M` and state that it will not be posted inline.
 
-For `reference`, show the location and code context, marked as unchanged reference code. For `none`, show `(no anchor line)`. Show why-it-matters, suggested fix, and suggested comment exactly as in 8b. Include the same GitHub conversation and previous-rejection sections when applicable, including discussions of unanchored claims.
+For `reference`, show the location and code context, marked as unchanged reference code. For `none`, show `(no anchor line)`. Show the same finding fields as in 8b, including **Example Scenario** when present. Include the same GitHub conversation and previous-rejection sections when applicable, including discussions of unanchored claims.
 
 Use the same `Finding <ID>` question header, finding ID in the question, and explicit options. Accept means include it in the regenerated review body; Reject removes it; Edit stores replacement body-summary text. Custom responses keep the user on the same finding.
 
@@ -694,6 +698,9 @@ Collect each field with a separate question-tool call and explicit choices:
 Use `What's missing` for `Missing Test` and `Missing Doc / Error Handling`; otherwise use `What's wrong` for slot 2.
 
 Write `Why this matters`, `Suggested fix`, and `Suggested comment` as short prose: 1-3 sentences and 50-100 words each, with the claim first and citations at sentence ends. The suggested comment has a problem paragraph, a blank line, then a paragraph beginning `Fix:`. Use bullets only for genuinely parallel items.
+
+For a bug with a supported example, draft `example_scenario` in plain language: a concrete setup,
+what should happen, and what happens instead. Omit it otherwise.
 
 Append the accepted synthetic finding and return to the prior position.
 

@@ -45,14 +45,16 @@ the confidence label. Older reports omit absent assessments. With `--diff`, `cha
 changed/added/deleted/renamed files, binary files, and added/deleted text lines from the saved diff;
 binary content has no text line count. These counts do not imply execution or test coverage.
 
-## Behavioral Examples And Rendering
+## Example Scenario
 
-Behavioral findings include a short concrete example scenario within the existing `What's wrong`
-or `What's missing` problem slot: triggering input/state, code path, and actual versus expected
-result. Examples must follow reachable conditions supported by available evidence. Illustrative
-values are not observed incidents or executed tests; unverified prerequisites stay explicit.
-Purely stylistic findings do not need a forced scenario. Finding fields remain Markdown for chat
-and GitHub; the visual sidebar renders that Markdown rather than displaying its formatting markers.
+For a bug with a supported example, put `- **Example Scenario:**` after `Why this matters`.
+In two or three plain-language sentences, give a concrete setup, what should happen, and what
+happens instead. Use conditional wording for illustrative cases and state any unverified
+prerequisites. Omit the field for documentation, test coverage, or readability alone, or when
+there is no evidence-grounded example.
+
+`parse-report` exposes this Markdown as the optional `example_scenario` field. Chat and the diff
+view show it between `Why this matters` and `Suggested fix` when present.
 
 ## Review Statistics Metadata
 
@@ -85,6 +87,7 @@ Each finding carries:
 - **Origin** — `introduced` (the diff wrote the faulty logic) or `pre-existing` (the fault is in unchanged code the base branch already had). Pre-existing findings never justify `REQUEST_CHANGES` on their own; the reviewer decides whether to raise them or leave them for a follow-up.
 - **Location** — `path:line` or `path:start-end`. Required when Anchor is `diff` or `reference`; omitted when `none`.
 - **Why this matters** — labelled sub-bullets, two slots (see below).
+- **Example Scenario** — a plain-language example of a bug, when supported by the evidence.
 - **Suggested fix** — what to change and why that change rather than another. Read by the reviewer.
 - **Suggested comment** — the problem, then the fix as an instruction. Posted to the PR as-is. Read by the author.
 
@@ -94,7 +97,9 @@ include unchanged context only within the same diff hunk. Prefer the smallest us
 For older reports with semicolon-separated locations, the first remains the navigation and inline
 comment anchor; the remaining citations are preserved in the location text.
 
-The last three are prose in short paragraphs: 1-3 sentences and 50-100 words each, broken with a blank line when a value needs more. Bullets inside them are for genuinely parallel items only — an argument stays sentences. The agent prompts carry the full writing rules.
+The `Why this matters` values, `Suggested fix`, and `Suggested comment` use short paragraphs:
+1-3 sentences and 50-100 words each, broken with a blank line when a value needs more. Bullets
+inside them are for genuinely parallel items only. The agent prompts carry the full writing rules.
 
 `Why this matters` slot 1 — orientation. Chosen by what the diff did to
 the code the finding is about, not by the Anchor:
@@ -136,6 +141,9 @@ Example finding (per-agent):
     Orgless assets are reachable on every tier, not only during onboarding
     (`app/models/asset.rb:214`). No spec covers the combination, so the
     failure ships silently.
+- **Example Scenario:** Suppose you sync an asset with no organization assigned while the
+  feature is off. The sync should finish as usual. Instead, it stops with an error before
+  checking whether the feature is on.
 - **Suggested fix:** Guard the call with `cp_supports_rights_claim_feature?`.
 
   Checking the org inside the parser would also work, but it spreads the

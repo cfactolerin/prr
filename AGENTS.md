@@ -49,7 +49,7 @@ The visual view's **Continue review** action (`c`) sends a request to resume the
 
 **Discuss in chat** enters or resumes the existing one-at-a-time findings review at the selected ID without a popup. It queues the handoff before cancelling a superseded finding menu with navigation feedback; a bare form cancellation stops the session and a queued prompt alone remains blocked behind the old question. Only same-session question forms naming a saved finding and exposing the exact five finding options may be replaced; unrelated forms are left alone.
 
-It shows the full 8b/8c rich block (focused code, location/origin, why it matters, fix, comment) and Accept/Reject/Edit/Add finding/Finish findings menu, not a brief summary or generic question. Prior decisions and edits survive view switches. Questions investigate the same finding and return to its menu without deciding it; reopening the diff never repeats the briefing or mode chooser.
+It shows the full 8b/8c rich block (focused code, location/origin, why it matters, example scenario when present, fix, comment) and Accept/Reject/Edit/Add finding/Finish findings menu, not a brief summary or generic question. Prior decisions and edits survive view switches. Questions investigate the same finding and return to its menu without deciding it; reopening the diff never repeats the briefing or mode chooser.
 
 `review-reader.js` also mirrors explicit OpenCode 2 decisions into `results/finding-decisions.json`.
 Report, diff, and metadata hashes bind this history to its source snapshot. Context gathering copies
@@ -191,6 +191,9 @@ PRR findings use one of eight triggers:
 | Suspicious change that fits no other trigger | `Code Change` |
 
 Every finding requires `Severity`, `Anchor`, `Origin`, `Why this matters`, `Suggested fix`, and `Suggested comment`. `Location` is required for `diff` and `reference` anchors and omitted for `none`. The authoritative shape is `references/report-format.md`.
+
+`Example Scenario` follows `Why this matters` when the finding identifies a bug with an
+evidence-grounded example. Chat and the diff view omit the block when the field is absent.
 
 `Why this matters`, `Suggested fix`, and `Suggested comment` use short prose with the claim first. The prompt templates under `references/prompts/` contain the complete writing rules and must remain synchronized.
 

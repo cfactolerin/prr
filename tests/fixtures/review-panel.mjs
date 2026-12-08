@@ -35,7 +35,7 @@ const patch = "diff --git a/a.rb b/a.rb\n--- a/a.rb\n+++ b/a.rb\n@@ -1,50 +1,50 
   + Array.from({ length: 50 }, (_, index) => index === 0 ? `-BEFORE_START_${"a".repeat(120)}_TAIL\n+AFTER_START_${"a".repeat(120)}_TAIL`
     : index === 44 ? "-before value\n+after value" : ` line ${index + 1}`).join("\n") + "\n"
 const findings = [
-  { id: "F-01", title: "Code issue", severity: "MED", trigger: "Logic Bug", anchor: "diff", origin: "introduced", path: "a.rb", line: 45, fileID: "0", why_it_matters: "- **Previous behavior:** Kept `value`.\n- **What's wrong:** The value is wrong.", suggested_fix: "Correct **the value**.", suggested_comment: "Please correct the value." },
+  { id: "F-01", title: "Code issue", severity: "MED", trigger: "Logic Bug", anchor: "diff", origin: "introduced", path: "a.rb", line: 45, fileID: "0", why_it_matters: "- **Previous behavior:** Kept `value`.\n- **What's wrong:** The value is wrong.", example_scenario: "A free item is billed `$1`.", suggested_fix: "Correct **the value**.", suggested_comment: "Please correct the value." },
   { id: "F-02", title: "Acceptance check", severity: "MED", trigger: "Acceptance Criteria", anchor: "none", origin: "introduced", why_it_matters: "Partner check missing.", suggested_fix: "Record results.", suggested_comment: "Please record results." },
 ]
 const report = { snapshot: "one", revision: 0, decisions: [], round: "r1", verdict: "COMMENT", confidence: "HIGH", warnings: "", findings, files: [
@@ -213,11 +213,12 @@ try {
   await view.waitForFrame((frame) => !frame.includes("BEFORE_START") && !frame.includes("AFTER_START"))
   const y = rows.findIndex((row) => row.includes("MED · F-01"))
   await view.mockMouse.click(rows[y].indexOf("MED · F-01") + 3, y)
-  let frame = await waitForContent((frame) => frame.includes("Previous behavior:") && frame.includes("Please correct the value.") && frame.includes("after value"))
+  let frame = await waitForContent((frame) => frame.includes("Previous behavior:") && frame.includes("A free item is billed $1.") && frame.includes("Please correct the value.") && frame.includes("after value"))
   assert.ok(frame.includes("before value"))
   assert.ok(frame.includes("Previous behavior:"))
   assert.ok(!frame.includes("**"))
   assert.ok(!frame.includes("`value`"))
+  assert.match(frame, /Why this matters[\s\S]*Example Scenario[\s\S]*A free item is billed \$1\.[\s\S]*Suggested fix/)
   const details = nodes(view.renderer.root)
   for (const [label, color] of [["F-01 · MED · Logic Bug", colors.modified], ["Why this matters", colors.renamed], ["Suggested fix", colors.added], ["Suggested comment", "#00ffff"]]) {
     const node = details.find((item) => item.plainText === label)
@@ -269,6 +270,7 @@ try {
   await commands.get("prr.diff.next").run()
   frame = await waitForContent((frame) => frame.includes("Partner check missing.") && frame.includes("no code location"))
   assert.ok(!frame.includes("before value"))
+  assert.ok(!frame.includes("Example Scenario"))
   await commands.get("prr.diff.reject").run()
   await waitForContent((frame) => frame.includes("Decision: rejected"))
   assert.equal(report.decisions.find((item) => item.finding_id === "F-02").status, "rejected")
@@ -290,7 +292,7 @@ try {
   assert.match(handoff, /one-at-a-time findings review at finding "F-01"/)
   assert.match(handoff, /full Phase 8b\/8c finding presentation/)
   assert.match(handoff, /focused code with the target marked/)
-  assert.match(handoff, /Why this matters, Suggested fix, and Suggested comment/)
+  assert.match(handoff, /Why this matters, Example Scenario \(if present\), Suggested fix, and Suggested comment/)
   assert.match(handoff, /Accept, Reject, Edit, Add finding, Finish findings/)
   assert.match(handoff, /without resetting any prior decisions or edits/)
   assert.match(handoff, /Questions and challenges investigate this same finding without deciding or advancing it/)

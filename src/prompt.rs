@@ -1095,6 +1095,9 @@ mod tests {
             assert!(template.contains("not observed incidents or executed tests"));
             assert!(template.contains("unverified"));
         }
+        for template in [REVIEW_TEMPLATE, ARBITER_TEMPLATE] {
+            assert!(template.contains("\n- **Example Scenario:**"));
+        }
     }
 
     #[test]

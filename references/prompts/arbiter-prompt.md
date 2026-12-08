@@ -281,9 +281,22 @@ adds` even though its Anchor is `none`.
 
 Indent the sub-bullets two spaces under `- **Why this matters:**`.
 
+### `Example Scenario` — only for bugs
+
+When a finding identifies broken behavior and the evidence supports a concrete example scenario,
+add `- **Example Scenario:** ...` immediately after the `Why this matters` block. Use two or three
+short sentences in plain language. Start with a specific action, input, or state. Say what should
+happen and what happens instead, including what someone would notice. Keep code citations and
+technical detail in `Why this matters`.
+
+Use conditional wording for illustrative cases; they are not observed incidents or executed tests.
+State any unverified prerequisite. Omit the field entirely for findings that only concern
+documentation, test coverage, or readability, or if you cannot give an example grounded in the
+evidence.
+
 ### Who reads what
 
-`Why this matters` and `Suggested fix` are read by the reviewer, who may
+`Why this matters`, `Example Scenario`, and `Suggested fix` are read by the reviewer, who may
 be cold on this codebase and is deciding whether to send the finding to
 the author. `Suggested comment` is read by the author, who wrote the diff
 and already has that context.
@@ -296,15 +309,6 @@ and already has that context.
 - If the two could be swapped without loss, both are wrong.
 
 ### Writing rules
-
-For behavioral findings, include a short concrete example scenario in `What's wrong` (or
-`What's missing` when it explains missing coverage or error handling). State the triggering input
-or state, the path it takes through the code, and the actual result versus the expected result.
-Use values and reachable conditions supported by the diff, ticket, or repository evidence. Label
-illustrative inputs as examples, not observed incidents or executed tests. If a prerequisite is
-unverified, say so; do not invent callers, production impact, or unsupported requirements to make
-the example work. Do not force scenarios into purely stylistic findings. Keep the example inside
-the existing problem slot, not a new required report field.
 
 A reviewer reads this in a terminal. Four fields go wrong there: the two
 `Why this matters` problem slots, `Suggested fix`, and `Suggested
@@ -434,7 +438,7 @@ for supported problems. If no issue is identified, state the checked scope, not 
 
 ### Findings
 
-Every finding carries a `Trigger` (pick exactly one from the closed list: Acceptance Criteria, Code Change, Code Quality, Logic Bug, Security, Performance, Missing Test, Missing Doc / Error Handling), an `Anchor` (`diff` if on a diff line, `reference` if on unchanged code, `none` for cross-cutting), an `Origin` (`introduced` or `pre-existing`, per the rules above), and the five required fields below.
+Every finding carries a `Trigger` (pick exactly one from the closed list: Acceptance Criteria, Code Change, Code Quality, Logic Bug, Security, Performance, Missing Test, Missing Doc / Error Handling), an `Anchor` (`diff` if on a diff line, `reference` if on unchanged code, `none` for cross-cutting), an `Origin` (`introduced` or `pre-existing`, per the rules above), and the required fields shown below.
 
 Use exactly one primary location per finding. Put other file/line citations in `Why this matters`
 or `Suggested fix`, not in `Location`. A `diff` location must include an added line; a range may
@@ -461,6 +465,8 @@ The scope rule: a finding may appear only if it is caused/exposed by the diff or
     second code path, a reachable flag combination, a case any fix has to
     cover. Blank line between paragraphs, four-space indent to stay
     inside this sub-bullet.
+- **Example Scenario:** (For a bug with a supported example: the setup, expected outcome, and
+  actual outcome in plain language. Omit this bullet otherwise.)
 - **Suggested fix:** What to change, in the first sentence.
 
   Then why that change rather than another. Name a more exact approach you

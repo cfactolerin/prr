@@ -242,8 +242,10 @@ another file leaves finding details and restores that file's saved vertical posi
 remain available for scrolling the diff.
 
 Finding details render Markdown with colored section headings. Selected issue lines use blue
-backgrounds: light blue with dark text, darker blue with light text. Behavioral findings include
-code-grounded example scenarios in new reports; existing saved reports are not rewritten.
+backgrounds: light blue with dark text, darker blue with light text.
+
+When the evidence supports an example of a bug, chat and the diff view show a plain-language
+**Example Scenario** after **Why this matters**.
 
 All changed files remain browsable, including binary and metadata-only changes. The viewer requires an OpenCode 2 client with session-panel support; other clients retain chat investigation. Artifacts over 32 MiB are rejected explicitly rather than truncated; chat investigation remains available.
 

@@ -36,6 +36,8 @@ pub struct Finding {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_line: Option<u64>,
     pub why_it_matters: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub example_scenario: Option<String>,
     pub suggested_comment: String,
     pub suggested_fix: String,
     /// Internal flag — true when synthesized from a legacy Line
@@ -368,6 +370,7 @@ fn synthesize_findings_from_legacy(legacy: &[LineComment]) -> Vec<Finding> {
             line: Some(lc.line),
             start_line: lc.start_line,
             why_it_matters: "(legacy report — not classified)".into(),
+            example_scenario: None,
             suggested_comment: lc.body.clone(),
             suggested_fix: "(legacy report — no fix suggested)".into(),
             from_legacy: true,
@@ -834,6 +837,10 @@ pub fn parse_findings_section(content: &str) -> Vec<Finding> {
             let location = bullets.get("location")
                 .map(|s| s.trim().trim_matches('`').to_string());
             let why = bullets.get("why this matters").cloned().unwrap_or_default();
+            let example_scenario = bullets
+                .get("example scenario")
+                .filter(|scenario| !scenario.is_empty())
+                .cloned();
             let sc = bullets.get("suggested comment").cloned().unwrap_or_default();
             let sf = bullets.get("suggested fix").cloned().unwrap_or_default();
 
@@ -854,6 +861,7 @@ pub fn parse_findings_section(content: &str) -> Vec<Finding> {
                 line,
                 start_line,
                 why_it_matters: why,
+                example_scenario,
                 suggested_comment: sc,
                 suggested_fix: sf,
                 from_legacy: false,
@@ -1552,24 +1560,36 @@ REQUEST_CHANGES
     }
 
     #[test]
-    fn test_next_top_level_bullet_still_flushes_previous_value() {
+    fn test_example_scenario_is_separate_from_explanation_and_inline_comment() {
         let content = r#"## Findings
 
-### Trigger: Code Change
+### Trigger: Logic Bug
 
-#### F-01 — Title
+#### F-01 — Free items are charged
 
-- **Severity:** LOW
-- **Anchor:** none
-- **Why this matters:** w
-- **Suggested fix:** f
-- **Suggested comment:** c
+- **Severity:** MED
+- **Anchor:** diff
+- **Origin:** introduced
+- **Location:** `checkout.rb:42`
+- **Why this matters:** Checkout replaces zero prices with the default price.
+- **Example Scenario:** Suppose an item is priced at `$0`.
+  It should be free. Checkout charges `$1` instead.
+- **Suggested fix:** Keep zero prices.
+- **Suggested comment:** Preserve the original price.
 "#;
-        let findings = parse_findings_section(content);
-        assert_eq!(findings.len(), 1);
-        assert_eq!(findings[0].why_it_matters, "w");
-        assert_eq!(findings[0].suggested_fix, "f");
-        assert_eq!(findings[0].suggested_comment, "c");
+        let report = parse_report(content);
+        assert_eq!(report.findings.len(), 1);
+        let finding = &report.findings[0];
+        assert_eq!(
+            finding.why_it_matters,
+            "Checkout replaces zero prices with the default price.",
+        );
+        assert_eq!(
+            finding.example_scenario.as_deref(),
+            Some("Suppose an item is priced at `$0`.\nIt should be free. Checkout charges `$1` instead."),
+        );
+        assert_eq!(finding.suggested_fix, "Keep zero prices.");
+        assert_eq!(report.line_comments[0].body, "Preserve the original price.");
     }
 
     #[test]
@@ -1629,6 +1649,7 @@ REQUEST_CHANGES
             line: Some(42),
             start_line: None,
             why_it_matters: "Why".into(),
+            example_scenario: None,
             suggested_comment: "Comment".into(),
             suggested_fix: "Fix".into(),
             from_legacy: false,
@@ -2065,6 +2086,7 @@ REQUEST_CHANGES
             line: None,
             start_line: None,
             why_it_matters: String::new(),
+            example_scenario: None,
             suggested_comment: "c".into(),
             suggested_fix: "f".into(),
             from_legacy: false,
@@ -2092,6 +2114,7 @@ REQUEST_CHANGES
             line: None,
             start_line: None,
             why_it_matters: String::new(),
+            example_scenario: None,
             suggested_comment: "c".into(),
             suggested_fix: "f".into(),
             from_legacy: false,
